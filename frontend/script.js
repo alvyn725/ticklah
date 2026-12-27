@@ -16,8 +16,8 @@ const taskListPageElement = document.querySelector('.task-list-area');
 const pomodoroPageElement = document.querySelector('.pomodoro-timer-page');
 const leaderboardPageElement = document.querySelector('.leaderboard-page');
 
-const googleSigninMobileElement = document.querySelector('.js-google-button')
-const googleSigninDesktopElement = document.querySelector('.js-google-button')
+const googleSigninMobileElement = document.querySelector('.js-google-button-mobile')
+const googleSigninDesktopElement = document.querySelector('.js-google-button-desktop')
 
 
 const apiBase = '';
@@ -350,14 +350,15 @@ function getUrgency(taskIndex) {
   const dueDate = taskList[taskIndex].dueDate;
   const status = taskList[taskIndex].status;
 
-  if (status === 'Complete') return {name: 'Completed', className: 'urgency-green', urgency: 7};
+  if (status === 'Complete') return {name: 'Completed', className: 'urgency-green', urgency: 8};
+
   if (todayDate === false) return {name: 'Date Error', className: 'urgency-red', urgency: 1};
-  if (doDate === '' || dueDate === '') return {name: 'Incomplete Dates', className: 'urgency-orange', urgency: 5};
   if (doDate && dueDate && doDate > dueDate) return {name: 'Invalid Dates', className: 'urgency-red', urgency: 1};
   if (dueDate && dueDate < todayDate) return {name: 'Past Due', className: 'urgency-red', urgency: 2};
   if (dueDate && dueDate === todayDate) return {name: 'Due Today', className: 'urgency-red', urgency: 3};
   if (doDate && doDate < todayDate) return {name: 'Past To-Do Date', className: 'urgency-orange', urgency: 4};
   if (doDate && doDate === todayDate) return {name: 'Do Today', className: 'urgency-orange', urgency: 5};
+  if (doDate === '' || dueDate === '') return {name: 'Incomplete Dates', className: 'urgency-orange', urgency: 7};
 
   return {name: 'Upcoming', className: 'urgency-white', urgency: 6};
 }
@@ -371,9 +372,10 @@ function reorderTaskList() {
     4: [],
     5: [],
     6: [],
-    7: []
+    7: [],
+    8: []
   }
-  for (let priorityLevel = 1; priorityLevel <= 7; priorityLevel++) {
+  for (let priorityLevel = 1; priorityLevel <= 8; priorityLevel++) {
     for (let i = 0; i < taskList.length; i++) {
       const urgency = getUrgency(i)
       const writeList = priority[priorityLevel]
@@ -383,6 +385,17 @@ function reorderTaskList() {
         continue
       }
     }
+
+    if (priorityLevel !== 8) {
+      priority[priorityLevel].sort((a, b) => {
+        if (!a.dueDate && !b.dueDate) return 0; // Both tasks no due date so tie (0)
+        if (!a.dueDate) return 1;               // Task A doesn't have due date and Task B has due date so Task B wins by default (1)
+        if (!b.dueDate) return -1;              // Task B doesn't have due date and Task A has due date so Task A wins by default (-1)
+
+        return a.dueDate.localeCompare(b.dueDate); // Both Task A and B have dates so localeCompare returns 1, 0 or -1 (works because it checks the numbers left to right)
+      })
+    }
+
     for (let i = 0; i < priority[priorityLevel].length; i++) {
       const task = priority[priorityLevel][i];
       reorderedTaskList.push(task);
@@ -601,12 +614,12 @@ function validateInformation() {
 }
 
 async function deleteTask(index, renderUpdate) {
-  const taskId = taskList[index].id
+  const task = taskList[index]
   const res = await fetch('/app/todos', {
     method: "DELETE",
     headers: {"Content-Type": "application/json"},
     credentials: 'include',
-    body: JSON.stringify({taskId})
+    body: JSON.stringify({task: task})
   })
   if (!res.ok) {return false}
   const resJson = await res.json()
@@ -616,7 +629,7 @@ async function deleteTask(index, renderUpdate) {
   } 
 
   for (let i = 0; i < taskList.length; i++) {
-    if (taskList[i].id === taskId) {
+    if (taskList[i].id === task.id) {
       taskList.splice(i, 1);
       break;
     }

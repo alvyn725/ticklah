@@ -140,7 +140,7 @@ router.patch('/todos', async (req, res) => {
 
 router.delete('/todos', async (req, res) => {
   try {
-    const taskId = req.body.taskId
+    const taskId = req.body.task.id
     if (!taskId) return res.status(404).json({ error: 'Task not found' })
     const deleted = await db.orm.public.Task.where({ id: taskId, userId: req.userId, deleted: false }).updateFirst({deleted: true, deletedAt: new Date()})
     if (!deleted) {return res.status(404).json({ error: 'Task not found' })}
