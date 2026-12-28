@@ -114,8 +114,8 @@ router.post('/googleToken', async (req, res) => {
 
 router.post('/guest', async (req, res) => {
   try {
-    const guestSecret = req.body.guestSecret;
-    const user = null;
+    const guestSecret = req.body?.guestSecret;
+    let user = null;
     if (guestSecret){
       user = await db.orm.public.User.where({guestSecret, deleted: false}).first()
     }
