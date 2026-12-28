@@ -9,22 +9,19 @@ const allowedEntries = {
 };
 
 function inputCheckStrings(input, isRequired = true, maxLength = 600) {
-  if (typeof input !== "string") return false;
-  if (input.trim() === "" && isRequired) return false;
+  if (typeof input !== 'string') return false;
+  if (!isRequired && input.trim() === '') return true;
+  if (isRequired && input.trim() === '') return false;
   if (input.trim().length > maxLength) return false;
   return true;
 }
 
 function inputCheckDates(input, isRequired = false) {
   if (typeof input !== "string") return false;
-  if (input.trim() === "") return !isRequired;
+  if (input.trim() === "" && !isRequired) return true;
+  if (input.trim() === "" && isRequired) return false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input) || isNaN(Date.parse(input))) return false;
   return true;
-}
-
-function inputCheckDropdown(allowedOptions, input) { // Fixed: added 'input' parameter
-  if (typeof input !== "string") return false;
-  return allowedOptions.includes(input);
 }
 
 function fieldVerification(task) {
@@ -52,10 +49,8 @@ function fieldVerification(task) {
     const value = task[key];
     let isValid = false;
 
-    if (rules.type === "string") {
+    if (rules.type === "string" || rules.type === "dropdown") {
       isValid = inputCheckStrings(value, rules.required, rules.maxLength);
-    } else if (rules.type === "dropdown") {
-      isValid = inputCheckDropdown(rules.options, value);
     } else if (rules.type === "date") {
       isValid = inputCheckDates(value, rules.required);
     }

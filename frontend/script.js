@@ -144,7 +144,6 @@ async function getAppdata() {
   }
 }
 
-
 async function init() {
   isSignedIn = await getAppdata();
   if (isSignedIn === true && appData.guestSecret) {isSignedIn = false}
@@ -250,6 +249,7 @@ async function googleSignin(response) {
   })
   if (!res.ok) return;
   let data = await res.json()
+  if (data.clearGuestSecret) localStorage.removeItem(guestSecret);
   await init();
 }
 
@@ -282,27 +282,28 @@ function renderToDoList() {
   let taskListHTML = '';
   reorderTaskList()
   taskList.forEach((value, index) => {
+    const taskId = value.id
     const taskName = replaceSymbolsHTMLEntities(value.name);
     const doDate = replaceSymbolsHTMLEntities(value.doDate);
     const dueDate = replaceSymbolsHTMLEntities(value.dueDate);
     const rawNotes = value.notes === 'Add notes...' ? '' : (value.notes || '');
     const notes = replaceSymbolsHTMLEntities(rawNotes);
-    const urgency = getUrgency(index).name;
+    const urgency = getUrgency(taskId).name;
 
     taskListHTML += `
       <div class="task-card">
         <div class="first-row">
-          <textarea class="update task-name-update js-text-update" data-field="name" data-index="${index}">${taskName}</textarea>
+          <textarea class="update task-name-update js-text-update" data-field="name" data-id="${taskId}" data-required="true">${taskName}</textarea>
 
           <div class="card-column-two">
-            <p class="urgency js-urgency">${urgency}</p>
-            <select id="subject-${index}" class="update js-dropdown-update subject-update" data-field="subject" data-index="${index}">
+            <p class="urgency js-urgency" data-id="${taskId}">${urgency}</p>
+            <select id="subject-${index}" class="update js-dropdown-update subject-update" data-field="subject"  data-id="${taskId}" data-required="true">
               <option value="English">English</option>
               <option value="Math">Math</option>
               <option value="Science">Science</option>
               <option value="Mother Tongue">Mother Tongue</option>
             </select>
-            <select class="update js-dropdown-update status-update" data-field="status" data-index="${index}">
+            <select class="update js-dropdown-update status-update" data-field="status" data-id="${taskId}" data-required="true">
               <option value="Not Started">Not Started</option>
               <option value="In Progress">In Progress</option>
               <option value="Complete">Complete</option>
@@ -313,19 +314,19 @@ function renderToDoList() {
         <div class="date-row">
           <div class="date-row-section">
             <label for="do-date-${index}">Do Date</label>
-            <input type="date" class="update js-date-update" data-field="doDate" value="${doDate}" data-index="${index}" id="do-date-${index}">
+            <input type="date" class="update js-date-update" data-field="doDate" value="${doDate}" id="do-date-${index}" data-id="${taskId}" data-required="false">
           </div>
           <div class="date-row-section">
             <label for="due-date-${index}">Due Date</label>
-            <input type="date" class="update js-date-update" data-field="dueDate" value="${dueDate}" data-index="${index}" id="due-date-${index}">
+            <input type="date" class="update js-date-update" data-field="dueDate" value="${dueDate}" id="due-date-${index}" data-id="${taskId}" data-required="false">
           </div>
         </div>
 
         <div class="notes-section">
           <label class="label" for="notes-${index}">Notes</label>
           <div class="third-row">
-            <input class="update js-text-update notes-update" data-field="notes" data-index="${index}" value="${notes}" placeholder="Add notes..." id="notes-${index}">
-            <button type="button" class="js-delete-button delete-button" data-index="${index}">Delete</button>
+            <input class="update js-text-update notes-update" data-field="notes" value="${notes}" placeholder="Add notes..." id="notes-${index}" data-id="${taskId}" data-required="false">
+            <button type="button" class="js-delete-button delete-button" data-id="${taskId}">Delete</button>
           </div>
         </div>
       </div>
@@ -336,19 +337,41 @@ function renderToDoList() {
   localStorage.setItem('taskList', JSON.stringify(taskList));
 
   document.querySelectorAll('.js-dropdown-update').forEach((dropdownField) => {
-    const index = Number(dropdownField.dataset.index);
+    const taskId = dropdownField.dataset.id;
     const field = dropdownField.dataset.field;
-    dropdownField.value = taskList[index][field];
+    const task = getTaskFromId(taskId);
+
+    if (!task) return
+
+    dropdownField.value = task[field];
   });
 
   attachListeners();
 }
 
-function getUrgency(taskIndex) {
+function getTaskFromId (taskId) {
+  for (let i = 0; i < taskList.length; i++) {
+    const expectedTask = taskList[i]
+    const expectedTaskId = expectedTask.id
+    if (expectedTaskId === taskId) {
+      return expectedTask
+    } else {
+      continue
+    }
+  }
+
+  return false
+}
+
+function getUrgency(taskId) {
   const todayDate = getLocalOSDateString();
-  const doDate = taskList[taskIndex].doDate;
-  const dueDate = taskList[taskIndex].dueDate;
-  const status = taskList[taskIndex].status;
+  const task = getTaskFromId(taskId);
+
+  if (!task) return {name: 'Task Error', className: 'urgency-red', urgency: 1};
+  
+  const doDate = task.doDate;
+  const dueDate = task.dueDate;
+  const status = task.status;
 
   if (status === 'Complete') return {name: 'Completed', className: 'urgency-green', urgency: 8};
 
@@ -375,9 +398,10 @@ function reorderTaskList() {
     7: [],
     8: []
   }
-  for (let priorityLevel = 1; priorityLevel <= 8; priorityLevel++) {
+  for (let priorityLevel = 1; priorityLevel <= Object.keys(priority).length; priorityLevel++) {
     for (let i = 0; i < taskList.length; i++) {
-      const urgency = getUrgency(i)
+      const taskId = taskList[i].id;
+      const urgency = getUrgency(taskId)
       const writeList = priority[priorityLevel]
       if (urgency.urgency === priorityLevel) {
         writeList.push(taskList[i]);
@@ -406,29 +430,24 @@ function reorderTaskList() {
 
 function attachListeners() {
   document.querySelectorAll('.js-urgency').forEach((urgencyElement) => {
-    urgencyElement.className = 'js-urgency urgency';
+    const taskId = urgencyElement.dataset.id;
+    const urgency = getUrgency(taskId);
+    const text = urgency.name;
+    const className = urgency.className;
 
-    const text = urgencyElement.textContent;
-    function addClass(className) {
-      urgencyElement.classList.add(className);
-    }
-    if (text === 'Completed') addClass('urgency-green');
-    else if (text === 'Date Error' || text === 'Invalid Dates' || text === 'Past Due' || text === 'Due Today') addClass('urgency-red');
-    else if (text === 'Past To-Do Date' || text === 'Incomplete Dates' || text === 'Do Today') addClass('urgency-orange');
-    else addClass('urgency-white');
+    urgencyElement.className = 'js-urgency urgency';
+    urgencyElement.classList.add(className);
+    urgencyElement.innerHTML = text;
   });
 
   document.querySelectorAll('.js-delete-button').forEach((deleteButton) => {
-    const index = Number(deleteButton.dataset.index);
+    const taskId = deleteButton.dataset.id;
     deleteButton.addEventListener('click', () => {
-      deleteTask(index, true);
+      deleteTask(taskId, true);
     });
   });
 
   document.querySelectorAll('.js-text-update').forEach((textElement) => {
-    const fieldName = textElement.dataset.field;
-    const index = Number(textElement.dataset.index);
-
     textElement.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
         event.preventDefault();
@@ -436,12 +455,17 @@ function attachListeners() {
       }
     });
 
-    textElement.addEventListener('change',async () => {
+    textElement.addEventListener('change', async () => {
+      const fieldName = textElement.dataset.field;
+      const taskId = textElement.dataset.id;
       const newInput = textElement.value;
-      const isRequired = fieldName === 'name';
+      const isRequired = textElement.dataset.required === 'true';
+
+      const task = getTaskFromId(taskId)
+      if (!task) return
 
       if (inputCheckStrings(newInput, isRequired)) {
-        const serverUpdated = await updateTasks(taskList[index], fieldName, newInput)
+        const serverUpdated = await updateTasks(task, fieldName, newInput)
         if (!serverUpdated) {
           return
         }
@@ -454,11 +478,15 @@ function attachListeners() {
   document.querySelectorAll('.js-date-update').forEach((dateElement) => {
     dateElement.addEventListener('change', async () => {
       const fieldName = dateElement.dataset.field;
-      const index = Number(dateElement.dataset.index);
+      const taskId = dateElement.dataset.id;
       const newInput = dateElement.value;
+      const isRequired = dateElement.dataset.required === 'true';
 
-      if (inputCheckDates(newInput)) {
-        const serverUpdated = await updateTasks(taskList[index], fieldName, newInput)
+      const task = getTaskFromId(taskId)
+      if (!task) return
+
+      if (inputCheckDates(newInput, isRequired)) {
+        const serverUpdated = await updateTasks(task, fieldName, newInput)
         if (!serverUpdated) {
           return
         }
@@ -471,11 +499,15 @@ function attachListeners() {
   document.querySelectorAll('.js-dropdown-update').forEach((dropdownElement) => {
     dropdownElement.addEventListener('change', async () => {
       const fieldName = dropdownElement.dataset.field;
-      const index = Number(dropdownElement.dataset.index);
+      const taskId = dropdownElement.dataset.id;
       const newInput = dropdownElement.value;
+      const isRequired = dropdownElement.dataset.required === 'true';
 
-      if (inputCheckDropdown(dropdownElement, newInput)) {
-        const serverUpdated = await updateTasks(taskList[index], fieldName, newInput)
+      const task = getTaskFromId(taskId)
+      if (!task) return
+
+      if (inputCheckDropdown(dropdownElement, newInput, isRequired)) {
+        const serverUpdated = await updateTasks(task, fieldName, newInput)
         if (!serverUpdated) {
           return
         }
@@ -487,11 +519,13 @@ function attachListeners() {
 }
 
 async function updateTasks(task, fieldName, newVal) {
+  if (!task) return;  
+  const taskId = task.id
   const bodyRaw = {task: {id: task.id, name: task.name, subject: task.subject, status: task.status, doDate: task.doDate, dueDate: task.dueDate, notes: task.notes}}
   bodyRaw.task[fieldName] = newVal
 
   const body = JSON.stringify(bodyRaw)
-  console.log(body);
+  console.log(body)
   if (!task) return false;
   const res = await fetch('/app/todos', {
     method: 'PATCH',
@@ -499,18 +533,29 @@ async function updateTasks(task, fieldName, newVal) {
     credentials: 'include',
     body: body
   })
-  if (!res.ok) return false;
+  console.log('done')
+  if (!res.ok) {
+    console.error(res);
+    return
+  };
 
   const data = await res.json()
   const updatedTask = data.task;
   if (!updatedTask.id || updatedTask.id !== task.id) return false
 
+  let taskIndex = '-1';
   for (let i = 0; i < taskList.length; i++) {
-    if (taskList[i].id === updatedTask.id) {
-      taskList[i] = updatedTask;
-      break;
+    const expectedId = taskList[i].id;
+    if (expectedId === taskId) {
+      taskIndex = i;
+      break
     }
   }
+
+  if (taskIndex < 0) return
+
+  taskList[taskIndex] = updatedTask;
+
   updateLocalStorage();
   renderToDoList();
   return true;
@@ -518,19 +563,23 @@ async function updateTasks(task, fieldName, newVal) {
 
 function inputCheckStrings(input, isRequired = true) {
   if (typeof input !== 'string') return false;
-  if (input.trim() === '' && isRequired) return false;
+  if (!isRequired && input.trim() === '') return true;
+  if (isRequired && input.trim() === '') return false;
   if (input.trim().length > 500) return false;
   return true;
 }
 
-function inputCheckDates(input) {
+function inputCheckDates(input, isRequired = true) {
   if (typeof input !== 'string') return false;
-  if (input.trim() === '') return true;
+  if (!isRequired && input.trim() === '') return true;
+  if (isRequired && input.trim() === '') return false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input) || isNaN(Date.parse(input))) return false;
   return true;
 }
 
-function inputCheckDropdown(inputElementName, input) {
+function inputCheckDropdown(inputElementName, input, isRequired = true) {
+  if (!isRequired && input === '') return true
+
   const allowedOptions = [];
   for (const option of inputElementName.options) {
     allowedOptions.push(option.value);
@@ -568,22 +617,22 @@ function validateInformation() {
     isValid = false;
   }
 
-  if (!inputCheckDropdown(statusInputElement, status)) {
+  if (!inputCheckDropdown(statusInputElement, status, true)) {
     statusInputElement.classList.add('invalid');
     isValid = false;
   }
 
-  if (!inputCheckDropdown(subjectInputElement, subject)) {
+  if (!inputCheckDropdown(subjectInputElement, subject, true)) {
     subjectInputElement.classList.add('invalid');
     isValid = false;
   }
 
-  if (!inputCheckDates(dueDate)) {
+  if (!inputCheckDates(dueDate, false)) {
     dueDateInputElement.classList.add('invalid');
     isValid = false;
   }
 
-  if (!inputCheckDates(doDate)) {
+  if (!inputCheckDates(doDate, false)) {
     doDateInputElement.classList.add('invalid');
     isValid = false;
   }
@@ -613,8 +662,10 @@ function validateInformation() {
   notesInputElement.value = '';
 }
 
-async function deleteTask(index, renderUpdate) {
-  const task = taskList[index]
+async function deleteTask(taskId, renderUpdate) {
+  const task = getTaskFromId(taskId)
+  if (!task) return
+
   const res = await fetch('/app/todos', {
     method: "DELETE",
     headers: {"Content-Type": "application/json"},
@@ -628,12 +679,16 @@ async function deleteTask(index, renderUpdate) {
     return false
   } 
 
+  let taskIndex = '';
   for (let i = 0; i < taskList.length; i++) {
-    if (taskList[i].id === task.id) {
-      taskList.splice(i, 1);
-      break;
+    const expectedId = taskList[i].id;
+    if (expectedId === taskId) {
+      taskIndex = i;
+      break
     }
   }
+
+  taskList.splice(taskIndex, 1)
 
   updateLocalStorage();
   if (renderUpdate) {

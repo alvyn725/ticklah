@@ -99,6 +99,7 @@ router.patch('/todos', async (req, res) => {
     if (!task) {return res.status(400).json({ message: 'No task provided' })}
 
     const taskIsValid = fieldVerification(task).valid ? true : false;
+    console.log(taskIsValid);
     if (!taskIsValid) {return res.status(400).json({ message: 'Task invalid' })}
 
     const taskId = task.id
