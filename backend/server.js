@@ -5,7 +5,9 @@ import { fileURLToPath } from 'url';
 
 import authRoutes from './routes/authRoutes.js'
 import authMiddleware from './middleware/authMiddleware.js'
+import rateLimiter from './middleware/rateLimiting.js'
 import appRoutes from './routes/appRoutes.js'
+
 import cookieParser from 'cookie-parser';
 
 import { db } from '../database/todo-app/src/prisma/db.ts'
@@ -16,6 +18,9 @@ const PORT = process.env.PORT || 5003
 
 app.use(express.json());
 app.use(cookieParser());
+
+app.set('trust proxy', 1);
+app.use(rateLimiter);
 
 // Gives us the exact position of the current server.js file
 const __filename = fileURLToPath(import.meta.url);
