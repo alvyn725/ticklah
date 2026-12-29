@@ -249,7 +249,7 @@ async function googleSignin(response) {
   })
   if (!res.ok) return;
   let data = await res.json()
-  if (data.clearGuestSecret) localStorage.removeItem(guestSecret);
+  if (data.clearGuestSecret) localStorage.removeItem('guestSecret');
   await init();
 }
 
