@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /auth/
+
+Sitemap: https://to-do-list-usw6.onrender.com/sitemap.xml
