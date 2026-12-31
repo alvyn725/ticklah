@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'bad8a564c9a6ac55f5001028ffa09bcbd93c67b7e2e07dcf03c429bf45892a78'>;
+  StorageHashBase<'be7687c01f4ff180424fbe2758892c6625c9f0b4db16e03a3ac457e8409b383d'>;
 export type ExecutionHash =
   ExecutionHashBase<'41271e7d83b0dcf0dd5fb1ef98abb77c2b3e4e22033f9ca37552abf7ff130869'>;
 export type ProfileHash =
@@ -351,6 +351,9 @@ export namespace Models {
     id: FieldOutputTypes['public']['User']['id'];
     isPro: FieldOutputTypes['public']['User']['isPro'];
     lastPage: FieldOutputTypes['public']['User']['lastPage'];
+    statuses: FieldOutputTypes['public']['User']['statuses'];
+    subjectPreset: FieldOutputTypes['public']['User']['subjectPreset'];
+    subjects: FieldOutputTypes['public']['User']['subjects'];
     theme: FieldOutputTypes['public']['User']['theme'];
     userPicture: FieldOutputTypes['public']['User']['userPicture'];
     username: FieldOutputTypes['public']['User']['username'];
@@ -583,6 +586,42 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly statuses: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<
+                      'pg/text@1',
+                      readonly ['Not Started', 'In Progress', 'Complete']
+                    >;
+                  };
+                  readonly many: { readonly elementNullable: false };
+                };
+                readonly subjectPreset: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'primary'>;
+                  };
+                  readonly many: false;
+                };
+                readonly subjects: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<
+                      'pg/text@1',
+                      readonly ['English', 'Math', 'Science', 'Mother Tongue']
+                    >;
+                  };
+                  readonly many: { readonly elementNullable: false };
+                };
                 readonly theme: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -773,6 +812,20 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly statuses: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
+              readonly subjectPreset: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly subjects: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
               readonly theme: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -810,6 +863,9 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly isPro: { readonly column: 'isPro' };
                 readonly lastPage: { readonly column: 'lastPage' };
+                readonly statuses: { readonly column: 'statuses' };
+                readonly subjectPreset: { readonly column: 'subjectPreset' };
+                readonly subjects: { readonly column: 'subjects' };
                 readonly theme: { readonly column: 'theme' };
                 readonly userPicture: { readonly column: 'userPicture' };
                 readonly username: { readonly column: 'username' };

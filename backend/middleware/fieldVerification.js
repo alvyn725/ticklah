@@ -1,14 +1,14 @@
-const allowedEntries = {
+export const allowedEntries = {
   id: {type: "string", required: false, maxLength: 40},
-  name: { type: "string", required: true, maxLength: 600 },
+  name: { type: "string", required: true, maxLength: 500 },
   subject: { type: "string", required: true, maxLength: 100 },
   status: { type: "string", required: true, maxLength: 100 },
   doDate: { type: "date", required: false },
   dueDate: { type: "date", required: false },
-  notes: { type: "string", required: false, maxLength: 600 },
+  notes: { type: "string", required: false, maxLength: 500 },
 };
 
-function inputCheckStrings(input, isRequired = true, maxLength = 600) {
+export function inputCheckStrings(input, isRequired = true, maxLength = 500) {
   if (typeof input !== 'string') return false;
   if (!isRequired && input.trim() === '') return true;
   if (isRequired && input.trim() === '') return false;
@@ -16,7 +16,7 @@ function inputCheckStrings(input, isRequired = true, maxLength = 600) {
   return true;
 }
 
-function inputCheckDates(input, isRequired = false) {
+export function inputCheckDates(input, isRequired = false) {
   if (typeof input !== "string") return false;
   if (input.trim() === "" && !isRequired) return true;
   if (input.trim() === "" && isRequired) return false;

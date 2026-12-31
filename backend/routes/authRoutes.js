@@ -68,7 +68,8 @@ router.post('/googleToken', async (req, res) => {
       await db.orm.public.Task.where({userId: guestId}).updateAll({userId: googleAccount.id})
       const guestCoins = Number(guestAccount.coins) || 0;
       const googleCoins = Number(googleAccount.coins) || 0;
-      await db.orm.public.User.where({id: googleAccount.id}).updateAll({coins: guestCoins + googleCoins});
+      const statuses = googleAccount.statuses?.length ? googleAccount.statuses : guestAccount.statuses;
+      await db.orm.public.User.where({id: googleAccount.id}).updateAll({coins: guestCoins + googleCoins, subjectPreset: googleAccount.subjectPreset || guestAccount.subjectPreset, statuses});
       
       if (googleAccount.deleted) await db.orm.public.User.where({id: googleAccount.id}).updateAll({deleted: false, deletedAt: null});
       if (guestAccount.isPro || googleAccount.isPro) await db.orm.public.User.where({id: googleAccount.id}).updateAll({isPro: true});

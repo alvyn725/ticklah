@@ -11,14 +11,18 @@ const notesInputElement = document.querySelector('.js-notes-input');
 const todoListButtonElement = document.querySelector('.js-to-do-button');
 const pomodoroTimerButtonElement = document.querySelector('.js-pomodoro-timer-button');
 const leaderboardButtonElement = document.querySelector('.js-leaderboard-button');
+const settingsButtonElement = document.querySelector('.js-account-settings-button')
 
 const taskListPageElement = document.querySelector('.task-list-area');
 const pomodoroPageElement = document.querySelector('.pomodoro-timer-page');
 const leaderboardPageElement = document.querySelector('.leaderboard-page');
+const settingsPageElement = document.querySelector('.settings-page')
 
 const googleSigninMobileElement = document.querySelector('.js-google-button-mobile')
 const googleSigninDesktopElement = document.querySelector('.js-google-button-desktop')
 
+const presetSelectorElement = document.querySelector('.js-preset-selector');
+const subjectSelectorElement = document.querySelector('.js-subject-selector')
 
 const apiBase = '';
 let isSignedIn = false;
@@ -28,6 +32,82 @@ let appDataRaw = {};
 
 let taskList = [];
 let appData = {};
+
+let subjectCombinationPresets = {primary: {
+  name: "Primary School", 
+  subjects: [
+    "English", 
+    "Math", 
+    "Science", 
+    "Mother Tongue", 
+    "Higher Mother Tongue"], 
+  defaultChecked: [
+    "English", 
+    "Math", 
+    "Science", 
+    "Mother Tongue"
+  ]}, 
+
+  lowerSecondary: {
+    name: "Lower Secondary", 
+    subjects: [
+      'English',
+      'Math',
+      'Science',
+      'Mother Tongue',
+      'Higher Mother Tongue',
+      'Geography',
+      'History',
+      'Literature',
+      'Art',
+      'Design & Technology',
+      'Food & Consumer Education',
+      'Music',
+      'Physical Education',
+      'CCE'
+    ],
+    defaultChecked: [
+      'English',
+      'Math',
+      'Science',
+      'Mother Tongue',
+      'Geography',
+      'History',
+      'Literature',
+    ]},
+  
+    upperSecondary: {
+      name: "Upper Secondary",
+      subjects: [
+        'English',
+        'Math',
+        'Additional Math',
+        'Mother Tongue',
+        'Higher Mother Tongue',
+        'Physics',
+        'Chemistry',
+        'Biology',
+        'Combined Science',
+        'Social Studies',
+        'Geography',
+        'History',
+        'Literature',
+        'Principles of Accounts',
+        'Computing',
+        'Art',
+        'Design & Technology',
+        'Nutrition & Food Science'
+      ],
+      defaultChecked: [
+        'English',
+        'Math',
+        'Additional Math',
+        'Mother Tongue',
+        'Physics',
+        'Chemistry',
+        'Social Studies'
+      ]}
+  };
 
 async function getTasks() {
   try {
@@ -86,7 +166,10 @@ async function getAppdata() {
     coins: 0,
     username: 'user',
     userPicture: 'defaultGuestPic.jpg',
-    lastPage: 1
+    lastPage: 1,
+    subjects: ["English", "Math", "Science", "Mother Tongue"],
+    subjectsPreset: "primary",
+    statuses: ["Not Started", "In Progress", "Complete"]
   };
   
   
@@ -103,7 +186,9 @@ async function getAppdata() {
     if (typeof raw.coins !== 'number' || Number.isNaN(raw.coins)) isValid = false;
     if (typeof raw.username !== 'string' && typeof raw.username !== 'number') isValid = false;
     if (typeof raw.userPicture !== 'string' || !raw.userPicture) isValid = false;
-    if (raw.lastPage !== 1 && raw.lastPage !== 2 && raw.lastPage !== 3) isValid = false;
+    if (typeof raw.lastPage !== 'number') isValid = false;
+    if (!Object.hasOwn(subjectCombinationPresets, raw.subjectPreset)) isValid = false;
+
     if (isValid) {
       appData = raw;
       return true;
@@ -173,12 +258,34 @@ async function init() {
     localStorage.setItem('guestSecret', guestSecret)
   }
 
+  // Syncs server and localStorage
   await getTasks();
-  await getAppdata()
+  await getAppdata();
   updateLocalStorage();
+
+  // Builds out the page using the information
   updateSidebar();
-  activePageRender(appData.lastPage);
+  updateTaskInputRow();
+  subjectSettingsRenderer(appData.subjectPreset, appData.subjects, false);
+  activePageRender(appData.lastPage, false);
   renderToDoList();
+}
+
+function updateTaskInputRow() {
+  statusInputElement.options.length = 0;
+  subjectInputElement.options.length = 0;
+
+  for (let i = 0; i < appData.statuses.length; i++) {
+    const status = appData.statuses[i];
+    const option = new Option(status, status);
+    statusInputElement.add(option);
+  }
+
+  for (let i = 0; i < appData.subjects.length; i++) {
+    const subject = appData.subjects[i];
+    const option = new Option(subject, subject);
+    subjectInputElement.add(option);
+  }
 }
 
 function updateLocalStorage() {
@@ -188,15 +295,17 @@ function updateLocalStorage() {
 
 init()
 
-function activePageRender(activePage) {
+function activePageRender(activePage, updateDatabase) {
   if (activePage === 1) {
     todoListButtonElement.classList.add('active-tab');
     pomodoroTimerButtonElement.classList.remove('active-tab');
     leaderboardButtonElement.classList.remove('active-tab');
+    settingsButtonElement.classList.remove('active-tab-settings')
 
     taskListPageElement.classList.remove('hidden');
     pomodoroPageElement.classList.add('hidden');
     leaderboardPageElement.classList.add('hidden');
+    settingsPageElement.classList.add('hidden');
 
     appData.lastPage = 1;
   }
@@ -205,10 +314,12 @@ function activePageRender(activePage) {
     todoListButtonElement.classList.remove('active-tab');
     pomodoroTimerButtonElement.classList.add('active-tab')
     leaderboardButtonElement.classList.remove('active-tab');
+    settingsButtonElement.classList.remove('active-tab-settings')
 
     taskListPageElement.classList.add('hidden');
     pomodoroPageElement.classList.remove('hidden');
     leaderboardPageElement.classList.add('hidden');
+    settingsPageElement.classList.add('hidden');
 
     appData.lastPage = 2;
   }
@@ -217,14 +328,32 @@ function activePageRender(activePage) {
     todoListButtonElement.classList.remove('active-tab');
     pomodoroTimerButtonElement.classList.remove('active-tab');
     leaderboardButtonElement.classList.add('active-tab');
+    settingsButtonElement.classList.remove('active-tab-settings')
 
     taskListPageElement.classList.add('hidden');
     pomodoroPageElement.classList.add('hidden');
     leaderboardPageElement.classList.remove('hidden');
+    settingsPageElement.classList.add('hidden');
 
     appData.lastPage = 3;
   }
-  localStorage.setItem('appData', JSON.stringify(appData));
+
+  if (activePage === 4) {
+    todoListButtonElement.classList.remove('active-tab');
+    pomodoroTimerButtonElement.classList.remove('active-tab');
+    leaderboardButtonElement.classList.remove('active-tab');
+    settingsButtonElement.classList.add('active-tab-settings')
+
+    taskListPageElement.classList.add('hidden');
+    pomodoroPageElement.classList.add('hidden');
+    leaderboardPageElement.classList.add('hidden');
+    settingsPageElement.classList.remove('hidden');
+
+    appData.lastPage = 4;
+  }
+  
+  updateLocalStorage();
+  if (updateDatabase) updateAppdata();
 }
 
 function updateSidebar() {
@@ -281,6 +410,19 @@ async function addTask(payload) {
 function renderToDoList() {
   let taskListHTML = '';
   reorderTaskList()
+  let subjects = '';
+  for (let i = 0; i < appData.subjects.length; i++) {
+    const subject = appData.subjects[i];
+    replaceSymbolsHTMLEntities(subject);
+    subjects += `<option>${subject}</option>`
+  }
+
+  let statuses = '';
+  for (let i = 0; i < appData.subjects.length; i++) {
+    const status = appData.statuses[i];
+    replaceSymbolsHTMLEntities(status);
+    statuses += `<option>${status}</option>`
+  }
   taskList.forEach((value, index) => {
     const taskId = value.id
     const taskName = replaceSymbolsHTMLEntities(value.name);
@@ -298,15 +440,10 @@ function renderToDoList() {
           <div class="card-column-two">
             <p class="urgency js-urgency" data-id="${taskId}">${urgency}</p>
             <select id="subject-${index}" class="update js-dropdown-update subject-update" data-field="subject"  data-id="${taskId}" data-required="true">
-              <option value="English">English</option>
-              <option value="Math">Math</option>
-              <option value="Science">Science</option>
-              <option value="Mother Tongue">Mother Tongue</option>
+              ${subjects}
             </select>
             <select class="update js-dropdown-update status-update" data-field="status" data-id="${taskId}" data-required="true">
-              <option value="Not Started">Not Started</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Complete">Complete</option>
+              ${statuses}
             </select>
           </div>
         </div>
@@ -342,6 +479,21 @@ function renderToDoList() {
     const task = getTaskFromId(taskId);
 
     if (!task) return
+
+    const savedValue = task[field];
+    let exists = false;
+    for (let i = 0; i < dropdownField.options.length; i++) {
+      if (dropdownField.options[i].value === savedValue) {
+        exists = true;
+        break;
+      }
+    }
+
+    if (!exists && savedValue) {
+      dropdownField.classList.add('invalid');
+      dropdownField.title = `Previously: ${savedValue}`;
+      return;
+    }
 
     dropdownField.value = task[field];
   });
@@ -561,11 +713,50 @@ async function updateTasks(task, fieldName, newVal) {
   return true;
 }
 
-function inputCheckStrings(input, isRequired = true) {
+async function updateAppdata() {
+  const theme = appData.theme;
+  const lastPage = appData.lastPage;
+  const statuses = appData.statuses;
+  const subjectPreset = appData.subjectPreset;
+  const subjects = appData.subjects;
+
+  // Validation Checks
+  if (typeof theme !== 'number' || typeof lastPage !== 'number') return;
+  if (!Object.hasOwn(subjectCombinationPresets, subjectPreset)) return;
+  for (let i = 0; i < statuses.length; i++) {
+    const option = statuses[i]
+    const valid = inputCheckStrings(option, true, 100);
+    if (!valid) return 
+  }
+  for (let i = 0; i < subjects.length; i++) {
+    const option = subjects[i]
+    const valid = inputCheckStrings(option, true, 100);
+    if (!valid) return 
+  }
+
+  const body = JSON.stringify({settings: {theme, lastPage, statuses, subjects, subjectPreset}})
+  const res = await fetch('/app/profile', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: body
+  })
+  if (!res.ok) return;
+  const resJson = await res.json()
+  const appDataRaw = resJson.appData;
+  if (!appDataRaw.userPicture) appDataRaw.userPicture = 'defaultGuestPic.jpg'
+  appData = appDataRaw;
+  renderToDoList();
+  updateSidebar();
+  updateTaskInputRow();
+  updateLocalStorage()
+}
+
+function inputCheckStrings(input, isRequired = true, maxCharacterLimit = 500) {
   if (typeof input !== 'string') return false;
   if (!isRequired && input.trim() === '') return true;
   if (isRequired && input.trim() === '') return false;
-  if (input.trim().length > 500) return false;
+  if (input.trim().length > maxCharacterLimit) return false;
   return true;
 }
 
@@ -655,8 +846,8 @@ function validateInformation() {
   addTask(payload);
 
   taskNameInputElement.value = '';
-  statusInputElement.value = 'Not Started';
-  subjectInputElement.value = 'English';
+  statusInputElement.selectedIndex = 0;
+  subjectInputElement.selectedIndex = 0;
   doDateInputElement.value = '';
   dueDateInputElement.value = '';
   notesInputElement.value = '';
@@ -706,22 +897,78 @@ function getLocalOSDateString() {
   return inputCheckDates(date) ? date : false;
 }
 
+function subjectSettingsRenderer (preset, tickedSubjects) {
+  presetSelectorElement.length = 0;
+
+  const keys = Object.keys(subjectCombinationPresets);
+
+  for (let i = 0; i < keys.length; i++) {
+    const object = Object.values(subjectCombinationPresets)[i];
+    const option = new Option(object.name, keys[i])
+    presetSelectorElement.add(option);
+  }
+
+  presetSelectorElement.value = preset;
+  const subjects = subjectCombinationPresets[preset].subjects;
+  let subjectSelectorHTML = '';
+
+  for (let i = 0; i < subjects.length; i++) {
+    const subject = subjects[i];
+    const isChecked = tickedSubjects.includes(subject) ? 'checked' : '';
+    const html = `<div class="subject-card"><input type="checkbox" class="js-subject-selector-checkbox" data-subject="${subject}" ${isChecked}><p>${subject}</p></div>`
+    subjectSelectorHTML += html;
+  }
+  subjectSelectorElement.innerHTML = subjectSelectorHTML;
+  document.querySelectorAll('.js-subject-selector-checkbox').forEach((element) => {
+    element.addEventListener('click', () => {
+      const subject = element.dataset.subject;
+      if (appData.subjects.includes(subject)) {
+        appData.subjects = appData.subjects.filter(currentItem => currentItem !== subject);
+      } else {
+        appData.subjects.push(subject);
+      }
+  
+      updateAppdata();
+    });
+  });
+}
+
+function subjectSettingUpdate () {
+  const preset = presetSelectorElement.value;
+  const defaultChecked = [...subjectCombinationPresets[preset].defaultChecked];
+
+  appData.subjects = defaultChecked;
+  appData.subjectPreset = preset;
+
+  subjectSettingsRenderer(preset, defaultChecked);
+  updateAppdata();
+}
+
 document.body.querySelector('.input-row').addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && !event.repeat) validateInformation();
 });
+
+presetSelectorElement.addEventListener('change', () => {
+  console.log('done');
+  subjectSettingUpdate()
+})
 
 addButtonElement.addEventListener('click', () => {
   validateInformation();
 });
 
 todoListButtonElement.addEventListener('click', () => {
-  activePageRender(1)
+  activePageRender(1, true)
 });
 
 pomodoroTimerButtonElement.addEventListener('click', () => {
-  activePageRender(2)
+  activePageRender(2, true)
 });
 
 leaderboardButtonElement.addEventListener('click', () => {
-  activePageRender(3)
+  activePageRender(3, true)
+});
+
+settingsButtonElement.addEventListener('click', () => {
+  activePageRender(4, true)
 });

@@ -21,6 +21,10 @@ model User {
   coins Int @default(0)
   lastPage Int @default(1)
 
+  subjects String[] @default(["English", "Math", "Science", "Mother Tongue"])
+  subjectPreset String @default("primary")
+  statuses String[] @default(["Not Started", "In Progress", "Complete"])
+
   isPro Boolean @default(false)
   tasks Task[]
 }

@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/webp" href="icon.webp">
   
     <!-- Primary SEO Meta Tags -->
     <title>TickLah — Free To-Do List for Singaporean Students</title>
@@ -64,7 +65,7 @@
             <img class="coin-icon" src="coin.svg">
             <p class="coin-count js-coin-count">1024 coins</p>
           </div>
-          <button class="account-settings">
+          <button class="account-settings js-account-settings-button">
             <img class="user-profile-picture js-user-profile-picture" referrerpolicy="no-referrer" src="Sample User Information/picture.avif">
             <p class="username js-username">username</p>
           </button>
@@ -143,6 +144,14 @@
         </div>
       </div>
       <div class="leaderboard-page hidden">leaderboard</div>
+      <div class="settings-page hidden">
+        <label for="preset-selector">Subjects</label>
+        <select id="preset-selector" class="js-preset-selector">
+          <option>Primary School</option>
+          <option>Secondary School</option>
+        </select>
+        <div class="subject-selector js-subject-selector"></div>
+      </div>
     </div>
     <script src="script.js"></script>
   </body>
