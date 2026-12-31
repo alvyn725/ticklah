@@ -418,7 +418,7 @@ function renderToDoList() {
   }
 
   let statuses = '';
-  for (let i = 0; i < appData.subjects.length; i++) {
+  for (let i = 0; i < appData.statuses.length; i++) {
     const status = appData.statuses[i];
     replaceSymbolsHTMLEntities(status);
     statuses += `<option>${status}</option>`
