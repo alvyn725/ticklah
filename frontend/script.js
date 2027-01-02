@@ -40,12 +40,15 @@ let subjectCombinationPresets = {primary: {
     "Math", 
     "Science", 
     "Mother Tongue", 
-    "Higher Mother Tongue"], 
+    "Higher Mother Tongue",
+    'CCA'
+  ],
   defaultChecked: [
     "English", 
     "Math", 
     "Science", 
-    "Mother Tongue"
+    "Mother Tongue",
+    'CCA'
   ]}, 
 
   lowerSecondary: {
@@ -64,7 +67,8 @@ let subjectCombinationPresets = {primary: {
       'Food & Consumer Education',
       'Music',
       'Physical Education',
-      'CCE'
+      'CCE',
+      'CCA'
     ],
     defaultChecked: [
       'English',
@@ -74,39 +78,109 @@ let subjectCombinationPresets = {primary: {
       'Geography',
       'History',
       'Literature',
-    ]},
+      'CCA'
+  ]},
   
-    upperSecondary: {
-      name: "Upper Secondary",
+  upperSecondary: {
+    name: "Upper Secondary",
+    subjects: [
+      'English',
+      'Math',
+      'Additional Math',
+      'Mother Tongue',
+      'Higher Mother Tongue',
+      'Physics',
+      'Chemistry',
+      'Biology',
+      'Combined Science',
+      'Social Studies',
+      'Geography',
+      'History',
+      'Literature',
+      'Principles of Accounts',
+      'Computing',
+      'Art',
+      'Design & Technology',
+      'Nutrition & Food Science',
+      'CCA'
+    ],
+    defaultChecked: [
+      'English',
+      'Math',
+      'Additional Math',
+      'Mother Tongue',
+      'Physics',
+      'Chemistry',
+      'Social Studies',
+      'CCA'
+  ]},
+  jc: {
+    name: "JC",
+    subjects: [
+      // Compulsory / Core
+      "General Paper",
+      "Project Work",
+      "Mother Tongue",
+      
+      // Math & Computing
+      "H2 Math",
+      "H1 Math",
+      "H2 Further Math",
+      "H2 Computing",
+      
+      // Sciences
+      "H2 Physics",
+      "H2 Chemistry",
+      "H2 Biology",
+      "H1 Physics",
+      "H1 Chemistry",
+      "H1 Biology",
+      
+      // Humanities & Arts
+      "H2 Economics",
+      "H1 Economics",
+      "H2 History",
+      "H1 History",
+      "H2 Geography",
+      "H1 Geography",
+      "H2 Literature",
+      "H1 Literature",
+      
+      // Non-Academic
+      "CCA"
+    ],
+    defaultChecked: [
+      "General Paper",
+      "Project Work",
+      "Mother Tongue",
+      "H2 Math",
+      "H2 Economics"
+    ]},
+
+    poly: {
+      name: "Polytechnic",
       subjects: [
-        'English',
-        'Math',
-        'Additional Math',
-        'Mother Tongue',
-        'Higher Mother Tongue',
-        'Physics',
-        'Chemistry',
-        'Biology',
-        'Combined Science',
-        'Social Studies',
-        'Geography',
-        'History',
-        'Literature',
-        'Principles of Accounts',
-        'Computing',
-        'Art',
-        'Design & Technology',
-        'Nutrition & Food Science'
+        // Semester Modules (Typical load is 4–6 modules)
+        "Core Module 1",
+        "Core Module 2",
+        "Core Module 3",
+        "Core Module 4",
+        "Elective / Specialization",
+        "General Studies / Common Core",
+        
+        // Major Deliverables & Non-Academic
+        "Group Project / FYP",
+        "Lab / Practical",
+        "Internship / Attachment",
+        "CCA / Student Life"
       ],
       defaultChecked: [
-        'English',
-        'Math',
-        'Additional Math',
-        'Mother Tongue',
-        'Physics',
-        'Chemistry',
-        'Social Studies'
-      ]}
+        "Core Module 1",
+        "Core Module 2",
+        "Core Module 3",
+        "General Studies / Common Core",
+        "Group Project / FYP"
+      ]}      
   };
 
 async function getTasks() {
